@@ -25,23 +25,18 @@
 
         <!-- TAXÍMETRO EN VIVO -->
         <div class="card taximetro-card">
-            <p class="taximetro-label">Costo Acumulado (Simulado)</p>
+            <p class="taximetro-label">Costo acumulado guardado</p>
             <div id="costo-clp" class="taximetro-monto">$0.00</div>
             <div class="taximetro-stats">
-                <div>⏱ <strong id="cronometro">00:00:00</strong></div>
+                <div>⏱ Total encendido: <strong id="cronometro">00:00:00</strong></div>
                 <div>⚡ <strong id="watts-totales">{{ watts_activos }}</strong> W</div>
             </div>
-            <div class="speed-controls">
-                <button type="button" class="btn btn-sm btn-speed active" onclick="setVelocidad(1)" id="btn-x1">1x Real</button>
-                <button type="button" class="btn btn-sm btn-speed" onclick="setVelocidad(60)" id="btn-x60">60x (1m/s)</button>
-                <button type="button" class="btn btn-sm btn-speed" onclick="setVelocidad(3600)" id="btn-x3600">3600x (1h/s)</button>
-                <button type="button" class="btn btn-sm btn-reset" onclick="reiniciarTaximetro()">↺</button>
-            </div>
+            <p id="estado-sincronizacion" class="sync-status" role="status">Guardado automático activo</p>
         </div>
 
-        <!-- GRÁFICO EN TIEMPO REAL -->
+        <!-- HISTORIAL ACUMULADO -->
         <div class="card">
-            <h2>Consumo en Tiempo Real (W)</h2>
+            <h2>Consumo Acumulado Guardado (kWh)</h2>
             <canvas id="graficoConsumo" height="140"></canvas>
         </div>
 
@@ -82,38 +77,92 @@
                 <p class="empty-msg">Aún no tienes artefactos. Agrega un hervidor (2000W) o refrigerador (150W) arriba.</p>
             {% endfor %}
         </div>
+
+        <div class="card history-card">
+            <h2>Historial de Consumo Guardado</h2>
+            <div class="history-actions">
+                <a class="btn" href="{% url 'exportar_historial_csv' %}">Exportar Reporte (CSV)</a>
+                <button class="btn btn-secondary" type="button" onclick="window.print()">Imprimir / PDF</button>
+            </div>
+            <div class="history-table-wrap">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Dispositivo</th>
+                            <th>Tiempo encendido</th>
+                            <th>kWh</th>
+                            <th>Costo (CLP)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sesion in historial %}
+                            <tr data-session-id="{{ sesion.id }}">
+                                <td>
+                                    {{ sesion.fecha_inicio|date:"d/m/Y H:i" }}
+                                    {% if not sesion.fecha_termino %}<span class="session-active">En curso</span>{% endif %}
+                                </td>
+                                <td>{{ sesion.nombre_dispositivo }}</td>
+                                <td data-field="duration" data-seconds="{{ sesion.duracion_segundos }}">{{ sesion.duracion_segundos }} s</td>
+                                <td data-field="consumption">{{ sesion.consumo_kwh|floatformat:6 }}</td>
+                                <td data-field="cost">${{ sesion.costo_clp|floatformat:2 }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="empty-msg">Todavía no hay sesiones de consumo guardadas.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
+    {{ resumen.chart_labels|json_script:"chart-labels" }}
+    {{ resumen.chart_values|json_script:"chart-values" }}
+    {{ resumen|json_script:"dashboard-summary" }}
     <script>
         const wattsActivos = parseFloat("{{ watts_activos }}".replace(',', '.')) || 0;
         const tarifaKwh = parseFloat("{{ perfil.tarifa_kwh_clp }}".replace(',', '.')) || 135;
 
-        let segundosSimulados = 0;
-        let costoAcumulado = 0;
-        let velocidad = 1;
+        const resumenInicial = JSON.parse(document.getElementById('dashboard-summary').textContent);
+        const chartLabels = JSON.parse(document.getElementById('chart-labels').textContent);
+        const chartValues = JSON.parse(document.getElementById('chart-values').textContent);
+        let segundosAcumulados = resumenInicial.total_duracion;
+        let costoAcumulado = resumenInicial.total_costo;
+        let sesionesActivas = resumenInicial.sesiones_activas || 0;
 
         const ctx = document.getElementById('graficoConsumo').getContext('2d');
         const chart = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: ['0s'],
+                labels: chartLabels,
                 datasets: [{
-                    label: 'Potencia (W)',
-                    data: [wattsActivos],
+                    label: 'Consumo acumulado (kWh)',
+                    data: chartValues,
                     borderColor: '#39ff14',
                     backgroundColor: 'rgba(57, 255, 20, 0.15)',
                     borderWidth: 2,
                     fill: true,
-                    tension: 0.3,
-                    pointRadius: 2
+                    tension: 0.25,
+                    pointRadius: 3
                 }]
             },
             options: {
                 responsive: true,
-                plugins: { legend: { display: false } },
+                plugins: { legend: { labels: { color: '#86efac' } } },
                 scales: {
-                    x: { ticks: { color: '#86efac', maxTicksLimit: 6 }, grid: { color: '#1f3328' } },
-                    y: { beginAtZero: true, ticks: { color: '#86efac' }, grid: { color: '#1f3328' } }
+                    x: {
+                        title: { display: true, text: 'Fecha', color: '#86efac' },
+                        ticks: { color: '#86efac', maxTicksLimit: 8 },
+                        grid: { color: '#1f3328' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'kWh acumulados', color: '#86efac' },
+                        ticks: { color: '#86efac' },
+                        grid: { color: '#1f3328' }
+                    }
                 }
             }
         });
@@ -125,40 +174,68 @@
             return `${h}:${m}:${s}`;
         }
 
-        function setVelocidad(v) {
-            velocidad = v;
-            ['btn-x1', 'btn-x60', 'btn-x3600'].forEach(id => {
-                document.getElementById(id).classList.remove('active');
-            });
-            document.getElementById('btn-x' + v).classList.add('active');
+        function formatearCosto(valor) {
+            return '$' + new Intl.NumberFormat('es-CL', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(valor);
         }
 
-        function reiniciarTaximetro() {
-            segundosSimulados = 0;
-            costoAcumulado = 0;
-            document.getElementById('cronometro').textContent = '00:00:00';
-            document.getElementById('costo-clp').textContent = '$0.00';
+        function actualizarContadores() {
+            document.getElementById('cronometro').textContent = formatearTiempo(segundosAcumulados);
+            document.getElementById('costo-clp').textContent = formatearCosto(costoAcumulado);
         }
+
+        function actualizarTabla(sesiones) {
+            sesiones.forEach(sesion => {
+                const fila = document.querySelector(`[data-session-id="${sesion.id}"]`);
+                if (!fila) return;
+                fila.querySelector('[data-field="duration"]').textContent = formatearTiempo(sesion.duracion_segundos);
+                fila.querySelector('[data-field="consumption"]').textContent = Number(sesion.consumo_kwh).toFixed(6);
+                fila.querySelector('[data-field="cost"]').textContent = formatearCosto(sesion.costo_clp);
+            });
+        }
+
+        async function sincronizarConsumo() {
+            const estado = document.getElementById('estado-sincronizacion');
+            try {
+                const token = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                const respuesta = await fetch("{% url 'sincronizar_consumo' %}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': token }
+                });
+                if (!respuesta.ok) throw new Error(`Error HTTP ${respuesta.status}`);
+                const datos = await respuesta.json();
+                segundosAcumulados = datos.total_duracion;
+                costoAcumulado = datos.total_costo;
+                sesionesActivas = datos.sesiones.length;
+                chart.data.labels = datos.chart_labels;
+                chart.data.datasets[0].data = datos.chart_values;
+                chart.update('none');
+                actualizarTabla(datos.sesiones);
+                actualizarContadores();
+                estado.textContent = 'Consumo guardado automáticamente';
+                estado.classList.remove('sync-error');
+            } catch (error) {
+                console.error('No se pudo sincronizar el consumo:', error);
+                estado.textContent = 'No se pudo guardar ahora; se reintentará automáticamente.';
+                estado.classList.add('sync-error');
+            }
+        }
+
+        actualizarContadores();
+        document.querySelectorAll('[data-field="duration"]').forEach(celda => {
+            celda.textContent = formatearTiempo(Number(celda.dataset.seconds));
+        });
 
         setInterval(() => {
-            if (wattsActivos > 0) {
-                segundosSimulados += velocidad;
-                const kwhIntervalo = (wattsActivos / 1000) * (velocidad / 3600);
-                costoAcumulado += kwhIntervalo * tarifaKwh;
+            if (sesionesActivas > 0) {
+                segundosAcumulados += sesionesActivas;
+                costoAcumulado += (wattsActivos / 3600000) * tarifaKwh;
+                actualizarContadores();
             }
-
-            document.getElementById('cronometro').textContent = formatearTiempo(segundosSimulados);
-            document.getElementById('costo-clp').textContent = '$' + costoAcumulado.toFixed(2);
-
-            const etiqueta = formatearTiempo(segundosSimulados);
-            chart.data.labels.push(etiqueta);
-            chart.data.datasets[0].data.push(wattsActivos);
-            if (chart.data.labels.length > 15) {
-                chart.data.labels.shift();
-                chart.data.datasets[0].data.shift();
-            }
-            chart.update('none');
         }, 1000);
+        setInterval(sincronizarConsumo, 10000);
     </script>
     <script>
     if ('serviceWorker' in navigator) {

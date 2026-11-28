@@ -278,6 +278,61 @@ button:focus-visible {
     align-items: center;
 }
 
+.sync-status {
+    margin: 12px 0 0;
+    font-size: 0.78rem;
+}
+
+.sync-error {
+    color: #fca5a5;
+}
+
+.history-table-wrap {
+    overflow-x: auto;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.history-table th,
+.history-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid rgb(57 255 20 / 18%);
+    text-align: left;
+}
+
+.history-table th {
+    color: var(--neon-green);
+}
+
+.session-active {
+    display: block;
+    color: var(--neon-green);
+    font-size: 0.72rem;
+}
+
+.history-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0;
+}
+
+.history-actions .btn {
+    font: inherit;
+}
+
+.btn-secondary {
+    background: #1d2b1c;
+    color: #b8f5aa;
+    border: 1px solid rgb(57 255 20 / 42%);
+    box-shadow: none;
+}
+
 .disp-nombre-on {
     color: #f0fdf4;
 }
@@ -299,6 +354,70 @@ button:focus-visible {
 .empty-msg {
     font-size: 0.88rem;
     color: var(--muted-green);
+}
+
+@media print {
+    @page {
+        margin: 16mm;
+    }
+
+    body {
+        background: #fff;
+        color: #000;
+        color-scheme: light;
+    }
+
+    .container {
+        width: 100%;
+        max-width: none;
+        padding: 0;
+    }
+
+    .container > *:not(.history-card) {
+        display: none !important;
+    }
+
+    .history-card {
+        display: block;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        background: #fff;
+        color: #000;
+        box-shadow: none;
+    }
+
+    .history-card,
+    .history-card * {
+        color: #000 !important;
+    }
+
+    .history-card h2,
+    .history-table,
+    .history-table th,
+    .history-table td,
+    .session-active {
+        color: #000;
+    }
+
+    .history-actions,
+    .session-active {
+        display: none;
+    }
+
+    .history-table-wrap {
+        overflow: visible;
+    }
+
+    .history-table {
+        white-space: normal;
+    }
+
+    .history-table th,
+    .history-table td {
+        border-color: #444;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

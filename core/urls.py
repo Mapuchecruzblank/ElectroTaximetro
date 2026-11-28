@@ -11,5 +11,7 @@ urlpatterns = [
     path('app/', views.dashboard, name='dashboard'),
     path('app/toggle/<int:dispositivo_id>/', views.toggle_dispositivo, name='toggle_dispositivo'),
     path('app/eliminar/<int:dispositivo_id>/', views.eliminar_dispositivo, name='eliminar_dispositivo'),
+    path('app/sincronizar-consumo/', views.sincronizar_consumo, name='sincronizar_consumo'),
+    path('app/exportar-historial.csv', views.exportar_historial_csv, name='exportar_historial_csv'),
     path('sw.js', TemplateView.as_view(template_name='sw.js', content_type='application/javascript'), name='sw'),
 ]
