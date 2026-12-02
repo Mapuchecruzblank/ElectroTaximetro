@@ -18,6 +18,7 @@
                 {% csrf_token %}
                 {{ form.as_p }}
                 <button type="submit" class="btn btn-full">Entrar</button>
+                <a class="btn btn-project-link btn-project-link-full" href="https://proyecto-omega-ten.vercel.app/" target="_blank" rel="noopener noreferrer">Sobre el Proyecto</a>
             </form>
             <div class="form-footer">
                 <a href="{% url 'registro' %}">Crear cuenta</a>

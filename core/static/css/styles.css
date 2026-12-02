@@ -333,6 +333,23 @@ button:focus-visible {
     box-shadow: none;
 }
 
+.btn-project-link {
+    background: var(--card-background);
+    color: var(--neon-green);
+    border: 1px solid var(--neon-green);
+    box-shadow: none;
+}
+
+.btn-project-link:hover {
+    background: #1d2b1c;
+    box-shadow: 0 0 12px rgb(57 255 20 / 30%);
+}
+
+.btn-project-link-full {
+    display: block;
+    margin-top: 10px;
+}
+
 .disp-nombre-on {
     color: #f0fdf4;
 }

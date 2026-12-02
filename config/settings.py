@@ -78,7 +78,11 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': (
-        dj_database_url.config(conn_max_age=600)
+        dj_database_url.config(
+            conn_max_age=0,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
         if os.environ.get('DATABASE_URL')
         else {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -137,4 +141,5 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
+CSRF_TRUSTED_ORIGINS = ['https://electrotaximetro.onrender.com']
+CSRF_COOKIE_SAMESITE = 'Lax'
